@@ -211,8 +211,11 @@
     </div>
 
 <script>
-    const START_OB = 54;
-    const START_DATE = new Date("2026-06-24T06:30:00+03:00");
+    const CONFIRMED_DATES = {
+        54: "2026-06-24T06:30:00+03:00",
+        55: "2026-09-16T06:30:00+03:00",
+        56: "2026-12-15T06:30:00+03:00"
+    };
     
     let baseUpcomingOB = 54;
     let currentViewOB = 54;
@@ -269,12 +272,21 @@
     }
 
     function getUpdateDate(obNum) {
-        let date = new Date(START_DATE.getTime());
-        for (let i = 55; i <= obNum; i++) {
-            let days = 77;
-            if (i === 55) days = 84;
-            else if (i === 56) days = 70;
-            date.setDate(date.getDate() + days);
+        if (CONFIRMED_DATES[obNum]) {
+            return new Date(CONFIRMED_DATES[obNum]);
+        }
+        
+        let baseOB = 54;
+        for (let i = obNum; i >= 54; i--) {
+            if (CONFIRMED_DATES[i]) {
+                baseOB = i;
+                break;
+            }
+        }
+        
+        let date = new Date(CONFIRMED_DATES[baseOB]);
+        for (let i = baseOB + 1; i <= obNum; i++) {
+            date.setDate(date.getDate() + 77);
         }
         return date;
     }
