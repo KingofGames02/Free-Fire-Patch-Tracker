@@ -304,7 +304,7 @@
                 let nextObNum = parseInt(v.name.replace("OB", "")) + 1;
                 updates.push({
                     name: "OB" + nextObNum,
-                    date: new Date(parseInt(v.endTime) * 1000)
+                    date: new Date((parseInt(v.endTime) - 215999) * 1000)
                 });
             }
         });
