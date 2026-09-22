@@ -172,7 +172,7 @@
         <div class="update-display">
             <img src="https://dl.dir.freefiremobile.com/common/test/official/FREE_FIRE_LOGO.PNG(2).png" alt="Free Fire" class="ff-logo">
             <div class="nav-arrows">
-                <button class="btn-arrow" onclick="changeUpdate(1)" title="Next">
+                <button class="btn-arrow" id="btn-next" onclick="changeUpdate(1)" title="Next">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"></polyline></svg>
                 </button>
                 <button class="btn-arrow" id="btn-prev" onclick="changeUpdate(-1)" title="Prev">
@@ -211,14 +211,22 @@
     </div>
 
 <script>
-    const CONFIRMED_DATES = {
-        54: "2026-06-24T06:30:00+03:00",
-        55: "2026-09-16T06:30:00+03:00",
-        56: "2026-12-16T06:30:00+03:00"
-    };
-    
-    let baseUpcomingOB = 54;
-    let currentViewOB = 54;
+    const releaseVersionList = [
+        {
+            "name": "OB55",
+            "startTime": "1789531200",
+            "endTime": "1797609599"
+        },
+        {
+            "name": "OB56",
+            "startTime": "1797393600",
+            "endTime": "1805471999"
+        }
+    ];
+
+    let updates = [];
+    let baseUpcomingIndex = 0;
+    let currentViewIndex = 0;
     let currentLang = 'en';
     let timer;
 
@@ -271,26 +279,6 @@
         });
     }
 
-    function getUpdateDate(obNum) {
-        if (CONFIRMED_DATES[obNum]) {
-            return new Date(CONFIRMED_DATES[obNum]);
-        }
-        
-        let baseOB = 54;
-        for (let i = obNum; i >= 54; i--) {
-            if (CONFIRMED_DATES[i]) {
-                baseOB = i;
-                break;
-            }
-        }
-        
-        let date = new Date(CONFIRMED_DATES[baseOB]);
-        for (let i = baseOB + 1; i <= obNum; i++) {
-            date.setDate(date.getDate() + 77);
-        }
-        return date;
-    }
-
     function hideLoading() {
         const overlay = document.getElementById('loadingOverlay');
         overlay.style.opacity = '0';
@@ -305,42 +293,70 @@
         }
         
         document.getElementById('txtProcessing').innerText = langDict[currentLang].processing;
-
         setupDownloadLinks();
 
-        const now = new Date();
-        while (getUpdateDate(baseUpcomingOB).getTime() + (48 * 60 * 60 * 1000) < now.getTime()) {
-            baseUpcomingOB++;
+        releaseVersionList.forEach((v, index) => {
+            updates.push({
+                name: v.name,
+                date: new Date(parseInt(v.startTime) * 1000)
+            });
+            if (index === releaseVersionList.length - 1) {
+                let nextObNum = parseInt(v.name.replace("OB", "")) + 1;
+                updates.push({
+                    name: "OB" + nextObNum,
+                    date: new Date(parseInt(v.endTime) * 1000)
+                });
+            }
+        });
+
+        const now = new Date().getTime();
+        for (let i = 0; i < updates.length; i++) {
+            if (updates[i].date.getTime() + (48 * 60 * 60 * 1000) > now) {
+                baseUpcomingIndex = i;
+                break;
+            }
+            baseUpcomingIndex = i;
         }
-        currentViewOB = baseUpcomingOB;
+        currentViewIndex = baseUpcomingIndex;
 
         applyLang();
         startTracker();
-        
         setTimeout(hideLoading, 600);
     }
 
     function changeUpdate(step) {
-        const targetOB = currentViewOB + step;
-        if (targetOB >= baseUpcomingOB) {
-            currentViewOB = targetOB;
+        const target = currentViewIndex + step;
+        if (target >= baseUpcomingIndex && target < updates.length) {
+            currentViewIndex = target;
             startTracker();
         }
     }
 
     function startTracker() {
         if (timer) clearInterval(timer);
-        const targetDate = getUpdateDate(currentViewOB);
         
-        document.getElementById('ob-version').innerText = `OB${currentViewOB}`;
+        const targetUpdate = updates[currentViewIndex];
+        const targetDate = targetUpdate.date;
+        
+        document.getElementById('ob-version').innerText = targetUpdate.name;
         
         const prevBtn = document.getElementById('btn-prev');
-        if (currentViewOB === baseUpcomingOB) {
+        const nextBtn = document.getElementById('btn-next');
+        
+        if (currentViewIndex === baseUpcomingIndex) {
             prevBtn.style.visibility = 'hidden';
             prevBtn.style.opacity = '0';
         } else {
             prevBtn.style.visibility = 'visible';
             prevBtn.style.opacity = '1';
+        }
+
+        if (currentViewIndex === updates.length - 1) {
+            nextBtn.style.visibility = 'hidden';
+            nextBtn.style.opacity = '0';
+        } else {
+            nextBtn.style.visibility = 'visible';
+            nextBtn.style.opacity = '1';
         }
         
         const t = langDict[currentLang];
@@ -358,7 +374,7 @@
         if (diff <= 0) { 
             setVals(0,0,0,0); 
             const isWithin48h = Math.abs(diff) <= (48 * 60 * 60 * 1000);
-            if (isWithin48h && currentViewOB === baseUpcomingOB) {
+            if (isWithin48h && currentViewIndex === baseUpcomingIndex) {
                 dlSection.style.display = 'flex';
             } else {
                 dlSection.style.display = 'none';
